@@ -137,7 +137,7 @@ export const MESHING = {
 export const BIBTEX = `@article{guedon2026latentsurflo,
     title={LatentSurflo: Generative Model of Consistent 3D Surface Flows},
     author={Gu{\\'e}don, Antoine and Dufour, Nicolas and Loiseau, Thibaut and Kanazawa, Angjoo},
-    journal={arXiv preprint},
+    journal={arXiv preprint arXiv:2612.29386},
     year={2026}
 }`;
 

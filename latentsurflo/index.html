@@ -19,9 +19,9 @@
        (sessionStorage, js/v7-riso.js). */
     document.documentElement.dataset.theme = (function () { try { return sessionStorage.getItem('latentsurflo-theme'); } catch (e) { return null; } })() === 'light' ? 'light' : 'dark';
     /* The hero's intro (captions, then the title): set before the first paint, so the title does not flash.
-       Reduced motion and ?static skip it; the timeout is a safety net if the scripts never run (js/v7-riso.js
+       It plays even with the system's reduced motion (the authors' choice); ?static skips it. The timeout is a safety net if the scripts never run (js/v7-riso.js
        clears it as soon as it starts, and from then on lets the title in only after the captions). */
-    if (!/[?&]static\b/.test(location.search) && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+    if (!/[?&]static\b/.test(location.search)) {
       document.documentElement.classList.add('hero-intro');
       window.__heroIntroSafety = setTimeout(function () { document.documentElement.classList.remove('hero-intro'); }, 20000);
     }
@@ -31,8 +31,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-  <link href="./css/ls-core.css?v=20261217d" rel="stylesheet">
-  <link href="./css/v7-riso.css?v=20261218z" rel="stylesheet">
+  <link href="./css/ls-core.css?v=20261218a" rel="stylesheet">
+  <link href="./css/v7-riso.css?v=20261219a" rel="stylesheet">
   <link href="./css/v7b-riso-teal.css?v=20261218a" rel="stylesheet">
 
   <script type="importmap">
@@ -135,8 +135,7 @@
       <div class="hero-foot">
         <div class="hero-text">
           <div class="hero-links">
-            <!-- TODO: arXiv id -->
-            <a class="stamp stamp-solid" href="https://arxiv.org/abs/XXXX.XXXXX">Paper <span aria-hidden="true">&nearr;</span></a>
+            <a class="stamp stamp-solid" href="https://arxiv.org/abs/2612.29386">Paper <span aria-hidden="true">&nearr;</span></a>
             <a class="stamp" href="https://github.com/Anttwo/LatentSurflo">Code (coming soon) <span aria-hidden="true">&nearr;</span></a>
             <a class="stamp" href="#cite">BibTeX <span aria-hidden="true">&darr;</span></a>
             <a class="stamp" href="https://anttwo.github.io/surflo/">Previous work, Surflo <span aria-hidden="true">&nearr;</span></a>
@@ -609,7 +608,7 @@
 <pre id="bibtex">@article{guedon2026latentsurflo,
     title={LatentSurflo: Generative Model of Consistent 3D Surface Flows},
     author={Gu{\'e}don, Antoine and Dufour, Nicolas and Loiseau, Thibaut and Kanazawa, Angjoo},
-    journal={arXiv preprint},
+    journal={arXiv preprint arXiv:2612.29386},
     year={2026}
 }</pre>
         <button type="button" class="stamp stamp-solid bib-copy" data-ls-copy="#bibtex"><span class="ls-copy-label">Copy BibTeX</span></button>
@@ -625,13 +624,12 @@
       <p class="colophon-links">
         <a href="https://anttwo.github.io/">Antoine Gu&eacute;don's homepage</a>
         <a href="https://anttwo.github.io/surflo/">Surflo (previous work)</a>
-        <!-- TODO: arXiv id -->
-        <a href="https://arxiv.org/abs/XXXX.XXXXX">arXiv preprint &middot; 2026</a>
+        <a href="https://arxiv.org/abs/2612.29386">arXiv preprint &middot; 2026</a>
       </p>
     </div>
   </footer>
 
-  <script type="module" src="./js/ls-core.js?v=20261218n"></script>
-  <script type="module" src="./js/v7-riso.js?v=20261218e"></script>
+  <script type="module" src="./js/ls-core.js?v=20261218o"></script>
+  <script type="module" src="./js/v7-riso.js?v=20261218g"></script>
 </body>
 </html>

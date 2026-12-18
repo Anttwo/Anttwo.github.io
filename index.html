@@ -198,6 +198,10 @@
 
     <div class="news-timeline reveal-stagger">
       <div class="news-item">
+        <div class="news-date">12-2026</div>
+        <div class="news-body">Our new paper <a href="https://anttwo.github.io/latentsurflo/">LatentSurflo</a>, a generative model of consistent 3D surface flows, is out on arXiv!</div>
+      </div>
+      <div class="news-item">
         <div class="news-date">10-2026</div>
         <div class="news-body">I am very honored to be selected as one of the <a href="https://neurips.cc/Conferences/2026">Top Reviewers for NeurIPS 2026</a>.</div>
       </div>
@@ -327,6 +331,45 @@
     </div>
 
     <div class="pub-grid">
+
+      <!-- LatentSurflo -->
+      <article class="pub-card reveal">
+        <a class="pub-thumb" href="https://anttwo.github.io/latentsurflo/">
+          <img src="./media/latentsurflo.jpg?v=20261218b" alt="LatentSurflo">
+        </a>
+        <div class="pub-body">
+          <span class="pub-venue">arXiv 2026 &middot; Preprint</span>
+          <h3 class="pub-title">
+            <a href="https://anttwo.github.io/latentsurflo/">LatentSurflo: Generative Model of Consistent 3D Surface Flows</a>
+          </h3>
+          <div class="pub-authors">
+            <a href="https://anttwo.github.io/"><b>Antoine Gu&eacute;don</b></a>,
+            <a href="https://nicolas-dufour.github.io/">Nicolas Dufour</a>,
+            <a href="https://thibautloiseau.github.io/">Thibaut Loiseau</a>,
+            <a href="https://people.eecs.berkeley.edu/~kanazawa/">Angjoo Kanazawa</a>
+          </div>
+          <p class="pub-abstract">
+            LatentSurflo reconstructs full 3D scenes from one or a few unposed images, unseen parts included.
+            Instead of regressing a single scene latent like Surflo, a generative latent flow first samples one
+            plausible scene, and a point flow then samples any number of points on its sharp surface. A generative
+            mesher turns these points into detailed meshes, keeping the whole pipeline feed-forward. LatentSurflo has
+            the best F-score from 1 to 16 views across eight indoor and outdoor benchmarks.
+          </p>
+          <div class="pub-actions">
+            <a class="label-info" href="https://arxiv.org/abs/2612.29386"><i class="fa fa-file-text"></i> Paper</a>
+            <a class="label-info" href="https://github.com/Anttwo/LatentSurflo"><i class="fa fa-code"></i> Code (coming soon)</a>
+            <button type="button" class="label-info" data-bibtex-toggle="bib-latentsurflo"><i class="fa fa-commenting"></i> BibTeX <i class="fa fa-chevron-down"></i></button>
+          </div>
+          <div class="pub-bibtex" id="bib-latentsurflo">
+<pre>@article{guedon2026latentsurflo,
+    title={LatentSurflo: Generative Model of Consistent 3D Surface Flows},
+    author={Gu{\'e}don, Antoine and Dufour, Nicolas and Loiseau, Thibaut and Kanazawa, Angjoo},
+    journal={arXiv preprint arXiv:2612.29386},
+    year={2026}
+}</pre>
+          </div>
+        </div>
+      </article>
 
       <!-- Surflo -->
       <article class="pub-card reveal">

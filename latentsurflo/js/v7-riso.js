@@ -14,7 +14,7 @@
    ========================================================= */
 
 const STATIC = /[?&]static\b/.test(location.search);
-const REDUCE = STATIC || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const REDUCE = STATIC;   // ?static (screenshots) only: the motion plays even with the system's reduced motion (the authors' choice)
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 

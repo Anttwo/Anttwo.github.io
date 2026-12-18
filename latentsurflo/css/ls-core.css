@@ -31,7 +31,6 @@
   transition-delay: calc(var(--i, 0) * 70ms);
 }
 .ls-js [data-reveal].is-in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .ls-js [data-reveal] { opacity: 1; transform: none; transition: none; } }
 
 /* ---------- before / after ---------- */
 .ls-compare {

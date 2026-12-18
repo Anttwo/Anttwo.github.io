@@ -59,12 +59,12 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as D from './ls-data.js?v=20261218l';   // bump with the pages' ?v= tokens
+import * as D from './ls-data.js?v=20261218m';   // bump with the pages' ?v= tokens
 
 export const DATA = D;
 // ?static (used for screenshots): no motion, and everything initialises at once.
 const STATIC = /[?&]static\b/.test(location.search);
-const reduceMotion = STATIC || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const reduceMotion = STATIC;   // ?static (screenshots) only: the page's motion plays even with the system's reduced motion (the authors' choice)
 document.documentElement.classList.add('ls-js');
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -107,7 +107,6 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }  /* anchors land below the sticky bar */
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 body.riso {
   margin: 0;
@@ -891,7 +890,7 @@ main { display: block; }
 @media (max-width: 560px) { .ts-body { padding: 14px 12px 40px; } }   /* the diagram is scaled to fit (js/v7-riso.js fitTraining); room for its captions */
 
 
-/* ---------- 02 · method: motion (CSS only; off with prefers-reduced-motion) ----------
+/* ---------- 02 · method: motion (CSS only; it plays even with the system's reduced motion, the authors' choice) ----------
    Inference: a pulse runs down the chain, one arrow after the other (a 4.2 s cycle, 0.7 s per step), and each box or
    frame lights up when the pulse reaches it; the scene latent's tokens shimmer.
    Training: pulses flow along the arrows (in each card's ink), the supervision arrows march, the noisy latent
@@ -977,10 +976,7 @@ main { display: block; }
   .pipe-arrow::before { left: -2px; top: -3px; animation-name: pipe-dot-v; }
 }
 @keyframes pipe-dot-v { 0% { top: -3px; opacity: 0; } 2%, 15% { opacity: 1; } 17%, 100% { top: calc(100% - 3px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .pipe-arrow, .pipe-model, .pipe-img, .pipe-tokens i, .ts .ar, .tok-n i, .ts-noise img { animation: none !important; }
-  .pipe-arrow::before, .ts .ar::before { display: none; }
-}
+
 
 
 /* ---------- the video, under the hero (a YouTube embed, 16:9) ---------- */
