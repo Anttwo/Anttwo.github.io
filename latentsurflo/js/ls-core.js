@@ -59,7 +59,7 @@
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import * as D from './ls-data.js?v=20261218i';   // bump with the pages' ?v= tokens
+import * as D from './ls-data.js?v=20261218l';   // bump with the pages' ?v= tokens
 
 export const DATA = D;
 // ?static (used for screenshots): no motion, and everything initialises at once.

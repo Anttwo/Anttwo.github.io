@@ -147,6 +147,23 @@ if not ONLY or 'clean' in ONLY:
             m = convert_mesh('knight2_hero_clean', path, fovx, os.path.join(OUT, 'hero'), False)
             print(f'hero (clean): {m} | same frame as the picked run: data-hero-mesh-scale unchanged', flush=True)
 
+# New seeds of the single-view Garden and Ignatius (Dec 18, outputs/meshes/garden_ignatius_newseeds, same input images
+# and frames as the picked runs), as <id>_seed1 clouds and meshes, built like the others (Garden: no points behind the
+# camera, as its picked cloud). The page's Ignatius (one image) uses its new seed (the authors' choice); Garden's is
+# not used for now (the authors kept the picked run; its files are gitignored). Build them alone with 'newseeds'.
+NS = '/Users/antoineguedon/Desktop/Research/Submissions/SurfloV2/outputs/meshes/garden_ignatius_newseeds/'
+NEWSEEDS = {'garden_sv_seed1': (NS + 'garden_seed1_cloud_1M.ply', NS + 'garden_seed1_mesh_750k.ply', 77.328, True),
+            'ignatius_sv_seed1': (NS + 'Ignatius_seed1_cloud_1M.ply', NS + 'Ignatius_seed1_mesh_750k.ply', 73.157, False)}
+if 'newseeds' in ONLY:
+    for sid, (pts, mesh, fovx, drop_behind) in NEWSEEDS.items():
+        V, C, far, front, k = prepare(pts)
+        idx = np.where(far & (front if drop_behind else True))[0]
+        ph = np.random.default_rng(7).permutation(idx)[:N_PHONE]
+        write_v1(os.path.join(OUT, 'clouds', sid + '.bin'), V[ph], C[ph], fovx)
+        write_v3(os.path.join(OUT, 'clouds', sid + '_full.bin.gz'), V[idx], C[idx], fovx)
+        m = convert_mesh(sid, mesh, fovx, os.path.join(OUT, 'meshes'), True, pts)
+        print(f'{sid:18s} fovx {fovx:6.2f}  cloud {len(idx)} pts ({int((~front[idx]).sum())} behind)  | {m}', flush=True)
+
 if not ONLY or 'hero' in ONLY:
     folder, fovx, _ = SCENES['knight2']
     pts, mesh = files(folder)

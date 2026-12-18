@@ -753,3 +753,8 @@ export const MESH_SETS = [{ key: 'paper', label: 'Paper picks' }];
 Object.assign(SCENES.knight2.mesh3d, { paper: `${P}meshes/knight2_clean.mesh.gz${MV}` }); SCENES.knight2.meshFaces.paper = 436224;
 Object.assign(SCENES.shrek.mesh3d, { paper: `${P}meshes/shrek_clean.mesh.gz${MV}` }); SCENES.shrek.meshFaces.paper = 373149;
 Object.assign(SCENES.wing_sv, { cloud: `${P}clouds/wing_sv_deck.bin${CV}`, cloudFull: `${P}clouds/wing_sv_deck_full.bin.gz${CV}` });
+
+/* Ignatius, from one image, in the 3D viewers: a new seed (Dec 18, the authors' choice; outputs/meshes/
+   garden_ignatius_newseeds, tools/build_3d_assets.py 'newseeds'). The gallery and the comparison keep the paper's renders. */
+Object.assign(SCENES.ignatius_sv, { cloud: `${P}clouds/ignatius_sv_seed1.bin${CV}`, cloudFull: `${P}clouds/ignatius_sv_seed1_full.bin.gz${CV}` });
+Object.assign(SCENES.ignatius_sv.mesh3d, { paper: `${P}meshes/ignatius_sv_seed1.mesh.gz${MV}` }); SCENES.ignatius_sv.meshFaces.paper = 305864;
