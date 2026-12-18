@@ -1,0 +1,201 @@
+/* =========================================================
+   ls-core.css — structural rules for the pieces ls-core.js builds.
+   Look and colour belong to each page's own stylesheet: override
+   freely, and set the --ls-* custom properties on :root or a section.
+   ========================================================= */
+:root {
+  --ls-bg: #0b0d10;
+  --ls-fg: #ececec;
+  --ls-muted: #8d929b;
+  --ls-grid: rgba(255, 255, 255, 0.08);
+  --ls-ours: #5ee0d6;
+  --ls-surflo: #ffc857;
+  --ls-base1: #a7adb7;
+  --ls-base2: #7d838d;
+  --ls-base3: #5d636c;
+  --ls-ref: #6b7079;
+  --ls-a: #6cc6ff;
+  --ls-b: #ff7a90;
+  --ls-lav: #b89cff;
+  --ls-amber: #ffc857;
+  --ls-tip-bg: rgba(20, 22, 26, 0.94);
+  --ls-handle: #ffffff;
+  --ls-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------- reveal ---------- */
+.ls-js [data-reveal] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--i, 0) * 70ms);
+}
+.ls-js [data-reveal].is-in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .ls-js [data-reveal] { opacity: 1; transform: none; transition: none; } }
+
+/* ---------- before / after ---------- */
+.ls-compare {
+  --pos: 0.5;
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: ew-resize;
+  outline-offset: 3px;
+}
+.ls-compare img { display: block; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.ls-compare-a { position: relative; }
+.ls-compare-b { position: absolute; inset: 0; clip-path: inset(0 0 0 calc(var(--pos) * 100%)); }
+.ls-compare-handle { position: absolute; top: 0; bottom: 0; left: calc(var(--pos) * 100%); width: 0; z-index: 2; pointer-events: none; }
+.ls-compare-handle::before { content: ''; position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--ls-handle); box-shadow: 0 0 12px rgba(0, 0, 0, 0.35); }
+.ls-compare-knob {
+  position: absolute; top: 50%; left: 0; width: 30px; height: 30px; transform: translate(-50%, -50%);
+  border-radius: 50%; background: var(--ls-handle); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.ls-compare-knob::before, .ls-compare-knob::after {
+  content: ''; position: absolute; top: 50%; width: 0; height: 0; border: 5px solid transparent; transform: translateY(-50%);
+}
+.ls-compare-knob::before { left: 4px; border-right-color: #111; }
+.ls-compare-knob::after { right: 4px; border-left-color: #111; }
+.ls-compare-label { position: absolute; top: 10px; z-index: 1; pointer-events: none; }
+.ls-compare-label-a { left: 10px; }
+.ls-compare-label-b { right: 10px; }
+
+/* ---------- teaser ---------- */
+.ls-teaser-tile { position: relative; margin: 0; }
+.ls-teaser-tile .ls-compare { aspect-ratio: 16 / 9; }
+
+/* ---------- wiggle ---------- */
+.ls-wiggle { position: relative; aspect-ratio: 16 / 9; cursor: ew-resize; user-select: none; }
+.ls-wiggle-frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; -webkit-user-drag: none; }
+
+/* ---------- point clouds ---------- */
+.ls-cloud { position: relative; }
+.ls-cloud canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ls-cloud canvas:active { cursor: grabbing; }
+canvas[data-mode="hero"] { pointer-events: none; cursor: default; }
+.ls-cloud-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.ls-cloud-tools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.ls-cloud-hint { position: absolute; left: 12px; bottom: 12px; pointer-events: none; }
+
+/* ---------- gallery ---------- */
+.lsg-stage { position: relative; aspect-ratio: 16 / 9; }
+.lsg-compare, .lsg-cloud { position: absolute; inset: 0; }
+.lsg-compare { height: 100%; }
+.lsg-compare .ls-compare-a { height: 100%; }
+.lsg-cloud { display: none; }
+[data-view="3d"] .lsg-cloud { display: block; }
+[data-view="3d"] .lsg-compare { visibility: hidden; }
+.lsg-pills, .lsg-modes, .lsx-scenes, .lsx-methods { display: flex; flex-wrap: wrap; gap: 6px; }
+.lsg-pill, .lsg-mode, .lsx-btn { cursor: pointer; }
+.lsg-mode[disabled] { opacity: 0.35; cursor: not-allowed; }
+
+/* ---------- comparison ---------- */
+.lsx-stage { aspect-ratio: 16 / 9; }
+.lsx-input { margin: 0; }
+.lsx-input img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* ---------- toy ---------- */
+[data-ls-ambiguity] { position: relative; }
+[data-ls-ambiguity] canvas { display: block; width: 100%; height: 100%; }
+
+/* ---------- charts ---------- */
+.ls-chart { position: relative; }
+.ls-chart-svg { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; }
+.ls-chart .r-ours { --c: var(--ls-ours); }
+.ls-chart .r-surflo { --c: var(--ls-surflo); }
+.ls-chart .r-base1 { --c: var(--ls-base1); }
+.ls-chart .r-base2 { --c: var(--ls-base2); }
+.ls-chart .r-base3 { --c: var(--ls-base3); }
+.ls-chart .r-ref { --c: var(--ls-ref); }
+.ls-grid line { stroke: var(--ls-grid); stroke-width: 1; }
+.ls-tick { fill: var(--ls-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ls-axis-label { fill: var(--ls-muted); font-size: 12px; }
+.ls-line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.r-ours .ls-line { stroke-width: 3; }
+.ls-mark { fill: var(--c); stroke: var(--ls-bg); stroke-width: 2; }
+.ls-mark.is-stroke { fill: none; stroke: var(--c); stroke-width: 2; }
+.ls-end-label { fill: var(--ls-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ls-end-label.r-ours { fill: var(--ls-fg); font-weight: 600; }
+.ls-guide { stroke: var(--ls-muted); stroke-width: 1; stroke-dasharray: 2 3; opacity: 0; }
+.ls-hover.is-on .ls-guide { opacity: 0.8; }
+.ls-bar-track { fill: var(--ls-grid); opacity: 0.5; }
+.ls-bar { fill: var(--c); transform-box: fill-box; transform-origin: left center; }
+.ls-bar-row.is-ref .ls-bar { fill: none; stroke: var(--ls-muted); stroke-dasharray: 3 3; }
+.ls-bar-label { fill: var(--ls-muted); font-size: 13px; }
+.r-ours .ls-bar-label, .r-ours .ls-bar-value { fill: var(--ls-fg); font-weight: 600; }
+.ls-bar-value { fill: var(--ls-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ls-chart-pre .is-draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); }
+.ls-chart-pre .ls-line:not(.is-draw), .ls-chart-pre .ls-mark, .ls-chart-pre .ls-end-label { opacity: 0; }
+.ls-chart-pre .ls-bar { transform: scaleX(0); }
+.ls-chart-in .is-draw { stroke-dashoffset: 0; transition: stroke-dashoffset 1.6s cubic-bezier(0.3, 0.6, 0.2, 1); }
+.ls-chart-in .ls-line:not(.is-draw), .ls-chart-in .ls-mark, .ls-chart-in .ls-end-label { opacity: 1; transition: opacity 0.6s 0.9s; }
+.ls-chart-in .ls-bar { transform: none; transition: transform 1.1s cubic-bezier(0.3, 0.6, 0.2, 1); }
+.ls-tip {
+  position: absolute; z-index: 5; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  transform: translate(-50%, calc(-100% - 10px));
+  background: var(--ls-tip-bg); color: var(--ls-fg); border-radius: 8px; padding: 8px 10px;
+  font-size: 12px; line-height: 1.5; white-space: nowrap; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+}
+.ls-tip.is-on { opacity: 1; }
+.ls-tip b { display: block; font-weight: 600; margin-bottom: 2px; }
+.ls-tip span { display: flex; align-items: center; gap: 7px; }
+.ls-tip i { width: 8px; height: 8px; border-radius: 50%; background: var(--c, var(--ls-muted)); }
+.ls-tip em { margin-left: auto; padding-left: 14px; font-style: normal; font-variant-numeric: tabular-nums; }
+
+/* ---------- mesh viewer ---------- */
+.ls-mesh { position: relative; }
+.ls-mesh-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ls-mesh-canvas:active { cursor: grabbing; }
+.ls-mesh-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+.ls-mesh-tools { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 6px; }
+.ls-mesh-hint { position: absolute; left: 12px; bottom: 12px; pointer-events: none; }
+.ls-mesh-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 10px; }
+.ls-mesh-sets-label { margin-right: 6px; font-size: 0.78em; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.ls-mesh-sets-note { margin: 0 0 0 8px; }   /* which earlier mesh a scene with only one shows (TEMP comparison) */
+.ls-mesh-pills .lsg-pill[disabled] { opacity: 0.38; cursor: not-allowed; }
+
+/* ---------- spider graphs ---------- */
+.ls-spider-ring { fill: none; stroke: var(--ls-grid); stroke-width: 1; }
+.ls-spider-ring.is-outer { stroke-width: 1.5; }
+.ls-spider-spoke { stroke: var(--ls-grid); stroke-width: 1; }
+.ls-spider-label { fill: var(--ls-muted); font-size: 13px; }
+.ls-spider-tick { font-size: 10px; opacity: 0.8; }
+.ls-spider-area { fill: var(--c); fill-opacity: 0; stroke: var(--c); stroke-width: 1.6; stroke-linejoin: round; }
+.r-ours .ls-spider-area { fill-opacity: 0.14; stroke-width: 2.6; }
+.ls-spider-body { transform-box: view-box; transform-origin: 50% 50.4%; }
+.ls-chart-pre .ls-spider-body { transform: scale(0.2); opacity: 0; }
+.ls-chart-in .ls-spider-body { transform: none; opacity: 1; transition: transform 1.1s cubic-bezier(0.3, 0.6, 0.2, 1), opacity 0.5s; }
+.ls-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin-top: 8px; font-size: 12.5px; color: var(--ls-muted); }
+.ls-legend-item { display: inline-flex; align-items: center; gap: 7px; }
+.ls-legend-item.r-ours { color: var(--ls-fg); font-weight: 600; }
+.ls-legend-sw { width: 26px; height: 12px; overflow: visible; }
+.ls-legend .r-ours { --c: var(--ls-ours); }
+.ls-legend .r-surflo { --c: var(--ls-surflo); }
+.ls-legend .r-base1 { --c: var(--ls-base1); }
+.ls-legend .r-base2 { --c: var(--ls-base2); }
+.ls-legend .r-base3 { --c: var(--ls-base3); }
+.ls-tip .ls-tip-note { display: block; margin-top: 3px; opacity: 0.65; font-size: 11px; }
+
+/* ---------- spider mosaics ---------- */
+.ls-spider-head { margin: 0; text-align: center; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ls-muted); }
+.ls-spider-head b { color: var(--ls-fg); font-weight: 600; }
+.ls-spider-cell { min-width: 0; }
+.ls-spider-cell.is-legend { align-self: center; display: grid; gap: 12px; padding: 4px 6px; }
+.ls-spider-cell.is-legend .ls-legend { justify-content: flex-start; flex-direction: column; align-items: flex-start; gap: 5px; margin: 0; }
+.ls-legend-head { margin: 0 0 4px; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ls-muted); }
+.ls-legend-note { margin: 0; font-size: 12px; line-height: 1.45; color: var(--ls-muted); }
+.ls-spider.is-small .ls-spider-label { font-size: 15.5px; }
+.ls-spider.is-small .ls-spider-tick { font-size: 11.5px; }
+
+/* Per-method colours in the spider graphs (their polygons overlap, so the baselines need their own hues); a page sets
+   --ls-m-<method>, otherwise the role's grey applies. */
+.ls-chart .m-vggt, .ls-legend .m-vggt { --c: var(--ls-m-vggt, var(--ls-base1)); }
+.ls-chart .m-omega, .ls-legend .m-omega { --c: var(--ls-m-omega, var(--ls-base2)); }
+.ls-chart .m-da3, .ls-legend .m-da3 { --c: var(--ls-m-da3, var(--ls-base3)); }
+.ls-chart .m-nova3r, .ls-legend .m-nova3r { --c: var(--ls-m-nova3r, var(--ls-base1)); }
+.ls-chart .m-volfill, .ls-legend .m-volfill { --c: var(--ls-m-volfill, var(--ls-base2)); }
+.ls-spider-head .ls-dir { font-size: 1.35em; line-height: 0; vertical-align: -0.04em; }
+.ls-spider.is-small .ls-spider-area { stroke-width: 2; }
+.ls-spider.is-small .r-ours .ls-spider-area { stroke-width: 2.8; }

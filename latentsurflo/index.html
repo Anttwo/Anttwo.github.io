@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <title>LatentSurflo: Generative Model of Consistent 3D Surface Flows</title>
+  <!-- The LatentSurflo page ("Riso · Teal", Dec 18): the riso system (css/v7-riso.css, js/v7-riso.js) in the site's own inks,
+       Teal and White on black stock (dark mode), teal and charcoal on paper (light mode);
+       css/v7b-riso-teal.css overrides the tokens. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="LatentSurflo reconstructs complete 3D scenes from one or more unposed images. Conditioned on the images, a latent flow generates a scene latent describing one plausible scene; conditioned on this latent, a point flow samples any number of points on its surface, and a generative mesher turns them into a mesh.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://anttwo.github.io/latentsurflo/">
+  <meta property="og:title" content="LatentSurflo: Generative Model of Consistent 3D Surface Flows">
+  <meta property="og:description" content="Sample the scene, then the points: sharp, complete 3D scenes from one or a few unposed images.">
+  <meta name="theme-color" content="#0c0e0f">
+  <script>
+    /* Always dark at first, whatever the rest of the site uses; light only if chosen on this page, in this tab
+       (sessionStorage, js/v7-riso.js). */
+    document.documentElement.dataset.theme = (function () { try { return sessionStorage.getItem('latentsurflo-theme'); } catch (e) { return null; } })() === 'light' ? 'light' : 'dark';
+    /* The hero's intro (captions, then the title): set before the first paint, so the title does not flash.
+       Reduced motion and ?static skip it; the timeout is a safety net if the scripts never run (js/v7-riso.js
+       clears it as soon as it starts, and from then on lets the title in only after the captions). */
+    if (!/[?&]static\b/.test(location.search) && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      document.documentElement.classList.add('hero-intro');
+      window.__heroIntroSafety = setTimeout(function () { document.documentElement.classList.remove('hero-intro'); }, 20000);
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,200..800&family=Literata:ital,opsz,wght@0,7..72,300..700;1,7..72,300..700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link href="./css/ls-core.css?v=20261217d" rel="stylesheet">
+  <link href="./css/v7-riso.css?v=20261218z" rel="stylesheet">
+  <link href="./css/v7b-riso-teal.css?v=20261218a" rel="stylesheet">
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "../assets/vendor/three/build/three.module.js",
+      "three/addons/controls/OrbitControls.js": "../assets/vendor/three/controls/OrbitControls.js"
+    }
+  }
+  </script>
+
+<!--  Google Analytics (DO NOT copy/paste following section, setup your own analytics tag at https://analytics.google.com/analytics/web/)  -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-CDL4R10HKE"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-CDL4R10HKE');
+</script>
+<!-- End Google Analytics -->
+</head>
+
+<body class="riso">
+
+  <!-- Halftone screens for the method figure (the two inks, as dot patterns). -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+
+      <pattern id="screen-blue" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+        <circle class="dot-b" cx="3.5" cy="3.5" r="1.05"/>
+      </pattern>
+      <pattern id="screen-pink" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(75)">
+        <circle class="dot-p" cx="3.5" cy="3.5" r="1.15"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#overview">Skip to content</a>
+
+  <!-- =================== TOP BAR =================== -->
+  <header class="topbar">
+    <a class="topbar-home" href="https://anttwo.github.io/">&larr; Antoine Gu&eacute;don</a>
+    <nav class="topbar-nav" id="topbar-nav" aria-label="Sections" data-nav>
+      <a href="#overview"><span>01</span>Overview</a>
+      <a href="#method"><span>02</span>Method</a>
+      <a href="#scenes"><span>03</span>Results</a>
+      <a href="#viewer"><span>04</span>Viewer</a>
+      <a href="#extrapolation"><span>05</span>Extrapolation</a>
+      <a href="#comparisons"><span>06</span>Comparisons</a>
+      <a href="#evaluation"><span>07</span>Evaluation</a>
+      <a href="#cite"><span>08</span>Citation</a>
+    </nav>
+    <!-- phones: the current section, and the list of sections under it (js/v7-riso.js) -->
+    <button type="button" class="topbar-where" data-nav-toggle aria-expanded="false" aria-controls="topbar-nav"><span data-nav-current>Sections</span></button>
+    <button type="button" class="stock-switch" data-stock-switch aria-pressed="false" title="Switch between dark and light mode">
+      <span class="stock-switch-label">Dark</span>
+    </button>
+  </header>
+
+  <!-- =================== HERO: plate 01 =================== -->
+  <header class="hero" id="top" data-shift-wide="0.25" data-shift-mid="0.22" data-shift-narrow="0.16" data-zoom-phone="1.22">
+    <div class="hero-plates" data-ls-cloud-scope>
+      <!-- The input photograph, shown first and aligned with the 3D view (js/v7-riso.js places it); the points then
+           lift off it, and a depth scan turns them into the mesh and back. -->
+      <img class="hero-photo" data-hero-photo src="./media/paper/gallery/knight2/input.webp" alt="The input: one photograph of a knight with his sword planted, in front of a flowered cottage" decoding="async" fetchpriority="high">
+      <!-- Captions of the intro, one per step (js/v7-riso.js shows them in turn); the title comes after. -->
+      <div class="hero-captions" aria-hidden="true">
+        <p class="hero-caption" data-hero-caption>From <em>one or a few images</em>&hellip;</p>
+        <p class="hero-caption" data-hero-caption>&hellip;generate a full 3D scene as <em>an arbitrary number of points</em>&hellip;</p>
+        <p class="hero-caption" data-hero-caption>&hellip;and convert it into <em>a detailed mesh</em>.</p>
+      </div>
+      <div class="plate plate-blue">
+        <canvas id="plate-blue" data-ls-cloud="./media/paper/hero/knight2_hero_lit.bin?v=20261217b" data-fovx="64.984" data-autoplay="false"
+                data-hero-mesh="./media/paper/hero/knight2_hero_clean.mesh.gz?v=20261218a" data-hero-mesh-scale="0.255288" data-mode="manual" data-fit="cover" data-zoom="1.04"
+                data-mono="#0b2b28,#7ff0e6" data-tint="#5ee0d6" data-size="3.2" data-flow-ms="4600" data-eager
+                aria-label="The scene LatentSurflo generated from one photograph of a knight in front of a cottage, as points"></canvas>
+      </div>
+    </div>
+
+    <span class="regmark tl" aria-hidden="true"></span>
+    <span class="regmark tr" aria-hidden="true"></span>
+    <span class="regmark bl" aria-hidden="true"></span>
+    <span class="regmark br" aria-hidden="true"></span>
+    <!-- Skip during the intro, then Replay (js/v7-riso.js) -->
+    <button type="button" class="hero-replay" data-hero-resample aria-label="Skip the intro"><span class="lbl lbl-skip" aria-hidden="true">Skip <span>&#8677;</span></span><span class="lbl lbl-replay" aria-hidden="true">Replay <span>&#8635;</span></span></button>
+
+    <div class="hero-inner">
+      <p class="hero-venue">arXiv preprint &middot; 2026</p>
+      <h1 class="hero-title"><span>Latent</span><span>Sur<span class="kern-f">f</span>lo</span><span class="visually-hidden">: </span><span class="hero-title-sub">Generative Model of Consistent 3D&nbsp;Surface&nbsp;Flows</span></h1>
+      <p class="hero-authors">
+        <a href="https://anttwo.github.io/">Antoine Gu&eacute;don</a><sup>1</sup>,
+        <a href="https://nicolas-dufour.github.io/">Nicolas Dufour</a><sup>2,3</sup>,
+        <a href="https://thibautloiseau.github.io/">Thibaut Loiseau</a><sup>1</sup>,
+        <a href="https://people.eecs.berkeley.edu/~kanazawa/">Angjoo Kanazawa</a><sup>3</sup>
+        <!-- the affiliations, as in the paper's author block -->
+        <span class="hero-affil"><span><sup>1</sup>&Eacute;cole Nationale des Ponts et Chauss&eacute;es</span>
+          <span><sup>2</sup>Kyutai</span> <span><sup>3</sup>UC Berkeley</span></span>
+      </p>
+      <div class="hero-foot">
+        <div class="hero-text">
+          <div class="hero-links">
+            <!-- TODO: arXiv id -->
+            <a class="stamp stamp-solid" href="https://arxiv.org/abs/XXXX.XXXXX">Paper <span aria-hidden="true">&nearr;</span></a>
+            <a class="stamp" href="https://github.com/Anttwo/LatentSurflo">Code (coming soon) <span aria-hidden="true">&nearr;</span></a>
+            <a class="stamp" href="#cite">BibTeX <span aria-hidden="true">&darr;</span></a>
+            <a class="stamp" href="https://anttwo.github.io/surflo/">Previous work, Surflo <span aria-hidden="true">&nearr;</span></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- =================== THE VIDEO (YouTube embed) =================== -->
+    <section class="sheet sheet-video" id="video" aria-label="Video">
+      <div class="yt" data-reveal>
+        <iframe src="https://www.youtube.com/embed/ISX8OH-deYM" title="LatentSurflo: the video" loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+      </div>
+      <!-- the key takeaway -->
+      <p class="takeaway" data-reveal><span class="hl">LatentSurflo</span> generates <span class="hl">sharp and complete</span> 3D scenes from one or a few unposed images, <span class="hl">unseen parts</span> included.</p>
+    </section>
+
+    <!-- =================== 01 · OVERVIEW =================== -->
+    <section class="sheet sheet-overview" id="overview">
+      <div class="folio" aria-hidden="true"><span>01</span></div>
+      <h2 class="display" data-reveal>Overview</h2>
+
+      <!-- Three generations from one image each (media/paper/videos/, from outputs/videos/video_combined/path, 720 px):
+           js/v7-riso.js loads them when they come near, plays them muted and restarts the three together -->
+      <div class="ov-videos" data-sync-videos data-reveal>
+      <video muted playsinline preload="none" poster="./media/paper/videos/shrek_poster.webp?v=20261218a" data-src="./media/paper/videos/shrek.mp4?v=20261218a" aria-label="Shrek: the input image, then the generated points, the mesh, and a camera move around the scene"></video>
+      <video muted playsinline preload="none" poster="./media/paper/videos/abbey_poster.webp?v=20261218a" data-src="./media/paper/videos/abbey.mp4?v=20261218a" aria-label="Abbey Road: the input image, then the generated points, the mesh, and a camera move around the scene"></video>
+      <video muted playsinline preload="none" poster="./media/paper/videos/knight2_poster.webp?v=20261218a" data-src="./media/paper/videos/knight2.mp4?v=20261218a" aria-label="Knight: the input image, then the generated points, the mesh, and a camera move around the scene"></video>
+      </div>
+      <p class="caption caption-wide ov-caption">
+        Each scene is generated from the single image shown at the start. Conditioned on this image, a latent flow
+        generates a scene latent that describes one complete, plausible scene. Conditioned on this latent, a point flow
+        samples any number of 3D points on its surface, and a generative mesher converts the points into a mesh, without
+        test-time optimization. The camera then moves to parts of the scene that the image does not show.
+      </p>
+
+      <div class="abstract-grid">
+        <div class="abstract-text" data-reveal>
+          <h3 class="kicker">Abstract</h3>
+          <!-- the paper's abstract (sec/0_abstract.tex, the current version) -->
+          <p>
+            We introduce LatentSurflo, a feed-forward model that reconstructs complete and sharp 3D scenes, unseen parts
+            included, from one or more unposed images. LatentSurflo models a <em>distribution over surface
+            distributions</em> via two coupled flow-matching models. First, conditioned on the input images, a latent flow
+            generates a scene latent describing one coherent, plausible 3D scene, resolving geometric uncertainty once at
+            the scene level. Second, conditioned on this latent, a point flow samples any number of 3D points on the
+            encoded surface, avoiding the blur of deterministic decoders and the closing artifacts of implicit level sets.
+            Finally, an image-conditioned generative mesher turns the sampled points into a detailed mesh. Across eight
+            indoor and outdoor benchmarks from 1 to 16 views, LatentSurflo surpasses all global and scene-completion
+            methods in accuracy and surface sharpness while substantially outperforming per-view pointmap models in
+            completeness.
+          </p>
+        </div>
+        <dl class="specs" data-reveal style="--i:1">
+          <div><dt>Input</dt><dd>1 to 16 unposed images</dd></div>
+          <div><dt>Output</dt><dd>Any number of points, then a mesh</dd></div>
+          <div><dt>Training data</dt><dd>DL3DV-10K-Meshed, ~10.5K real scenes</dd></div>
+          <div><dt>Autoencoder</dt><dd>236M parameters, fine-tuned from Dora</dd></div>
+          <div><dt>Latent flow</dt><dd>248M parameters, 400K iterations</dd></div>
+          <div><dt>Mesher</dt><dd>TRELLIS.2, 201M trainable parameters per shape transformer</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- =================== 02 · METHOD =================== -->
+    <section class="sheet sheet-method" id="method">
+      <div class="folio" aria-hidden="true"><span>02</span></div>
+      <h2 class="display" data-reveal>Method</h2>
+
+      <h3 class="subhead" data-reveal>Inference</h3>
+      <!-- The pipeline at inference, left to right (a column on phones); the Sofa's renders (a real photograph) as the example -->
+      <figure class="pipe" data-reveal>
+        <ol class="pipe-row">
+          <li class="pipe-data">
+            <div class="pipe-img pipe-stack"><img src="./media/paper/gallery/daft/input.webp" alt="" loading="lazy" decoding="async"></div>
+            <p class="pipe-name">Images</p><p class="pipe-note">1 to 16, unposed</p>
+          </li>
+          <li class="pipe-arrow" aria-hidden="true"></li>
+          <li class="pipe-model">
+            <p class="pipe-name">Latent flow</p><p class="pipe-note">generates a scene latent, conditioned on the images</p>
+          </li>
+          <li class="pipe-arrow" aria-hidden="true"></li>
+          <li class="pipe-data">
+            <div class="pipe-img pipe-tokens" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <p class="pipe-name">Scene latent <i>z</i></p><p class="pipe-note">one complete scene</p>
+          </li>
+          <li class="pipe-arrow" aria-hidden="true"></li>
+          <li class="pipe-model">
+            <p class="pipe-name">Point flow</p><p class="pipe-note">samples points on its surface, conditioned on the latent</p>
+          </li>
+          <li class="pipe-arrow" aria-hidden="true"></li>
+          <li class="pipe-data">
+            <div class="pipe-img"><img src="./media/paper/gallery/daft/points.webp" alt="" loading="lazy" decoding="async"></div>
+            <p class="pipe-name">Points</p><p class="pipe-note">any number</p>
+          </li>
+          <li class="pipe-arrow" aria-hidden="true"></li>
+          <li class="pipe-model">
+            <p class="pipe-name">Generative mesher</p><p class="pipe-note">TRELLIS.2 with multi-view conditioning</p>
+          </li>
+          <li class="pipe-arrow" aria-hidden="true"></li>
+          <li class="pipe-data">
+            <div class="pipe-img"><img src="./media/paper/gallery/daft/mesh.webp" alt="" loading="lazy" decoding="async"></div>
+            <p class="pipe-name">Mesh</p><p class="pipe-note">detailed, full scene</p>
+          </li>
+        </ol>
+        <figcaption class="caption caption-wide">
+          Conditioned on the images, a latent flow generates a scene latent that describes one complete scene.
+          Conditioned on this latent, a point flow samples any number of points on the encoded surface, and a generative
+          mesher converts the points into a mesh. Nothing is optimized at test time.
+        </figcaption>
+      </figure>
+
+      <h3 class="subhead" data-reveal>Training</h3>
+      <!-- The two training stages, after the bottom row of the paper's overview figure (img/method_overview_2.pdf); the
+           point clouds are that figure's own (media/paper/method/), the photo is the Truck's first view -->
+      <div class="ts" data-reveal>
+        <article class="ts-card ts-1">
+          <h4 class="ts-band">Training stage 1: 3D latent learning</h4>
+          <div class="ts-body">
+            <div class="ts-grid ts-grid-1">
+              <p class="ts-lab ts-lab-z" style="grid-area: 1 / 3">Latent <b>z</b></p>
+              <div class="tok tok-z" style="grid-area: 2 / 3" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ar ar-l" style="grid-area: 2 / 4" aria-hidden="true"></div>
+              <div class="ts-box box-enc" style="grid-area: 2 / 5">Encoder <i>&#8496;<sub>&phi;</sub></i></div>
+              <div class="ar ar-l" style="grid-area: 2 / 6" aria-hidden="true"></div>
+              <figure class="ts-img" style="grid-area: 2 / 7"><img src="./media/paper/method/gt_crop.webp" alt="A ground-truth crop: points sampled on the surface of a truck" loading="lazy" decoding="async"><figcaption>GT crop</figcaption></figure>
+              <div class="ar ar-d" style="grid-area: 3 / 3" aria-hidden="true"><span>Cross-attn</span></div>
+              <div class="ar ar-d ar-sup ar-sup-1" style="grid-area: 3 / 7" aria-hidden="true"><span>Supervision</span></div>
+              <figure class="ts-img ts-noise" style="grid-area: 4 / 1"><img src="./media/paper/method/noise.webp" alt="Gaussian noise: a ball of points" loading="lazy" decoding="async"><figcaption>Noisy 3D point<br><b>x</b><sub>0</sub> ~ &#119977;(0, I)</figcaption></figure>
+              <div class="ar" style="grid-area: 4 / 2" aria-hidden="true"></div>
+              <div class="ts-box box-pf" style="grid-area: 4 / 3">Point flow <i>v<sub>&theta;</sub></i></div>
+              <div class="ar" style="grid-area: 4 / 4 / 5 / 7" aria-hidden="true"></div>
+              <figure class="ts-img" style="grid-area: 4 / 7"><img src="./media/paper/method/surface_points.webp" alt="The decoded surface points of the truck" loading="lazy" decoding="async"><figcaption>Surface points</figcaption></figure>
+            </div>
+          </div>
+        </article>
+        <article class="ts-card ts-2">
+          <h4 class="ts-band">Training stage 2: Generative modeling of the 3D latents</h4>
+          <div class="ts-body">
+            <div class="ts-grid ts-grid-2">
+              <figure class="ts-img ts-photos" style="grid-area: 2 / 1"><img src="./media/paper/inputs/truck_mv.webp" alt="Input images of a truck" loading="lazy" decoding="async"><figcaption>Images</figcaption></figure>
+              <div class="ar" style="grid-area: 2 / 2" aria-hidden="true"></div>
+              <div class="ts-box box-geo" style="grid-area: 2 / 3"><span class="ts-frozen" title="Frozen">&#10052;</span>Geometry backbone</div>
+              <div class="ar" style="grid-area: 2 / 4" aria-hidden="true"></div>
+              <p class="ts-lab ts-lab-p" style="grid-area: 1 / 5">Patch tokens</p>
+              <div class="tok tok-p" style="grid-area: 2 / 5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ar ar-d" style="grid-area: 3 / 5" aria-hidden="true"><span>Cross-attn</span></div>
+              <p class="ts-lab ts-lab-z ts-lab-end" style="grid-area: 3 / 7"><b>&#7825;</b></p>
+              <p class="ts-lab ts-lab-z ts-lab-right" style="grid-area: 4 / 1">Noisy latent<br><b>z</b><sub>0</sub> ~ &#119977;(0, I)</p>
+              <div class="tok tok-n" style="grid-area: 4 / 3" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ar" style="grid-area: 4 / 4" aria-hidden="true"></div>
+              <div class="ts-box box-lf" style="grid-area: 4 / 5">Latent flow <i>u<sub>&psi;</sub></i></div>
+              <div class="ar" style="grid-area: 4 / 6" aria-hidden="true"></div>
+              <div class="tok tok-z" style="grid-area: 4 / 7" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="ar ar-u ar-sup ar-sup-2" style="grid-area: 5 / 7" aria-hidden="true"><span>Supervision</span></div>
+              <figure class="ts-img" style="grid-area: 6 / 3"><img src="./media/paper/method/gt_crop.webp" alt="A ground-truth crop of the same scene" loading="lazy" decoding="async"><figcaption>GT crop</figcaption></figure>
+              <div class="ar" style="grid-area: 6 / 4" aria-hidden="true"></div>
+              <div class="ts-box box-enc" style="grid-area: 6 / 5"><span class="ts-frozen" title="Frozen">&#10052;</span>Encoder <i>&#8496;<sub>&phi;</sub></i></div>
+              <div class="ar" style="grid-area: 6 / 6" aria-hidden="true"></div>
+              <div class="tok tok-z" style="grid-area: 6 / 7" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <p class="ts-lab ts-lab-z" style="grid-area: 7 / 7">GT latent <b>z</b></p>
+            </div>
+          </div>
+        </article>
+        <p class="caption caption-wide ts-caption">
+          <b>Stage 1.</b> An autoencoder learns the latent space from crops of 3D scenes, using the 3D point flow as its
+          decoder. Ground-truth crops consist of 3D points and normals sampled on the surface of the scene.
+          <b>Stage 2.</b> A latent flow learns to generate latents conditioned on images. To supervise it, ground-truth
+          latents are computed with the frozen encoder (&#10052;: frozen).
+        </p>
+      </div>
+
+      <h3 class="subhead" data-reveal>Regressing VS Generating the latent</h3>
+      <div class="amb-group" data-ls-amb-group>
+        <div class="amb-intro" data-reveal>
+          <p>
+            Surflo regresses its scene latent from the images, then decodes each point along its own ODE. When several
+            surfaces are plausible, the decoder samples points from their mixture, and ambiguous regions turn into thick,
+            noisy geometry.
+          </p>
+          <p>
+            LatentSurflo first generates the latent. Given the images, a <b class="t-blue">latent flow</b> generates a latent
+            describing one plausible scene, and a <b class="t-pink">point flow</b> samples points on the surface this
+            latent encodes. The surface is drawn once and shared by all points, so independently decoded points agree on
+            one thin surface.
+          </p>
+        </div>
+
+        <div class="amb-plates">
+          <figure class="amb-plate amb-surflo" data-reveal>
+            <figcaption class="amb-head">
+              <span class="stamp-label stamp-pink">Surflo</span>
+              <span class="amb-what">A regressed latent</span>
+            </figcaption>
+            <div class="amb-canvas" data-ls-ambiguity="surflo" data-points="2200" data-spread="3"></div>
+            <p class="amb-eq">p(x&thinsp;|&thinsp;I) = E<sub>S&thinsp;~&thinsp;p(S&thinsp;|&thinsp;I)</sub>[&thinsp;p(x&thinsp;|&thinsp;S)&thinsp;] &emsp;<span>a mixture of A and B</span></p>
+            <!-- the same, on a real scene: the living room, from one image -->
+            <div class="amb-real">
+              <img src="./media/paper/compare/room/surflo.webp" alt="Surflo's points for a living room, from one image: the table in the middle is a thick blur" loading="lazy" decoding="async">
+              <figure class="amb-real-input"><img src="./media/paper/compare/room/input.webp" alt="" loading="lazy" decoding="async"><figcaption>Input</figcaption></figure>
+              <span class="amb-real-tag">Real scene &middot; Surflo</span>
+            </div>
+            <p class="amb-real-cap">The table becomes a thick blur and its legs disappear.</p>
+          </figure>
+          <figure class="amb-plate amb-latent" data-reveal style="--i:1">
+            <figcaption class="amb-head">
+              <span class="stamp-label stamp-blue">LatentSurflo</span>
+              <span class="amb-what">A generated latent</span>
+            </figcaption>
+            <div class="amb-canvas" data-ls-ambiguity="latent" data-points="1300"></div>
+            <p class="amb-eq">z ~ p<sub>&psi;</sub>(z&thinsp;|&thinsp;I), &ensp;x<sub>m</sub> ~ p<sub>&theta;</sub>(x&thinsp;|&thinsp;z) i.i.d. &emsp;<span data-amb-status>one surface per generated latent</span></p>
+            <div class="amb-real">
+              <img src="./media/paper/compare/room/ours_points.webp" alt="LatentSurflo's points for the same living room: thin surfaces, the table's legs visible" loading="lazy" decoding="async">
+              <span class="amb-real-tag">Real scene &middot; LatentSurflo</span>
+            </div>
+            <p class="amb-real-cap">Same image. The surfaces are thin and the table legs are visible.</p>
+          </figure>
+        </div>
+        <div class="amb-foot">
+          <button type="button" class="stamp stamp-solid" data-ls-resample-amb>Generate again <span aria-hidden="true">&#8635;</span></button>
+          <p class="caption">
+            A toy example. The camera sees the front of an object whose back could be short (<b class="t-blue">A</b>) or
+            long (<b class="t-pink">B</b>). Press <em>Generate again</em> to generate another latent. Below each toy, the same
+            comparison on a real scene from one image, with the points rendered from the input camera.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== 03 · GENERATING FULL SCENES FROM IMAGES =================== -->
+    <section class="sheet sheet-scenes" id="scenes">
+      <div class="folio" aria-hidden="true"><span>03</span></div>
+      <h2 class="display" data-reveal>Generating full scenes from images</h2>
+      <p class="lede" data-reveal>
+        Drag the divider to compare the input with the generated mesh or points, rendered from the same camera.
+      </p>
+      <!-- data-source="paper": ls-data PAPER_SCENES, media/paper/gallery/ (tools/build_paper_images.py); one gallery,
+           its scene list in two groups (one image, 16 views), in the order of the 3D viewers -->
+      <div class="gallery" data-ls-gallery data-source="paper" data-groups data-layout="explore" data-modes="mesh,points"
+           data-scenes="knight2,shrek,robot,totoro,daft,cat,room,knight1,shrine,wing_sv,garden_sv,ignatius_sv,abbey,forrest,hobbit,joker,ratatouille,garden_mv,ignatius_mv,truck_mv,indoor_mv,city_mv,aerial_mv,woody_mv,wing_mv,rf_mv" data-reveal></div>
+    </section>
+
+    <!-- =================== 04 · INTERACTIVE VIEWER =================== -->
+    <section class="sheet sheet-viewer" id="viewer">
+      <div class="folio" aria-hidden="true"><span>04</span></div>
+      <h2 class="display" data-reveal>Interactive viewer</h2>
+      <p class="lede" data-reveal>
+        Various scenes in 3D, first as points, then as meshes. Both viewers open from the input camera.
+      </p>
+
+      <h3 class="subhead" data-reveal>Points</h3>
+      <!-- The decoded points (all ~1M on large screens, 240K on phones; one scene in memory at a time), in the input camera's frame: the viewer opens from the
+           photo's viewpoint. js/v7-riso.js builds the scene list and runs the tools. -->
+      <div class="explore" data-explore="points" data-groups data-scenes="knight2,shrek,robot,totoro,room,shrine,wing_sv,garden_sv,ignatius_sv,hobbit,joker,ratatouille,garden_mv,ignatius_mv,truck_mv,indoor_mv,city_mv,aerial_mv,woody_mv,wing_mv" data-reveal>
+        <div class="explore-side">
+          <figure class="explore-input"><img data-explore-input alt="" decoding="async"><figcaption>Input &middot; <span data-explore-views>1 view</span></figcaption></figure>
+          <div class="explore-pills" role="tablist" aria-label="Scene" data-explore-pills></div>
+        </div>
+        <div class="explore-main">
+          <div class="ls-cloud explore-stage">
+            <canvas data-ls-cloud="./media/paper/clouds/knight2_full.bin.gz?v=20261217b" data-count-phone="240000" data-mode="orbit" data-fit="contain" data-size="1.6" data-flow-ms="2600"
+                    aria-label="The generated scene as points, in 3D: drag to orbit, scroll to zoom, right-drag to pan"></canvas>
+            <span class="ls-cloud-status" data-explore-status></span>
+            <div class="ls-cloud-tools">
+              <button type="button" class="ls-cloud-btn" data-explore-unseen aria-pressed="false">Unseen geometry</button>
+              <button type="button" class="ls-cloud-btn" data-explore-out>Zoom out</button>
+              <button type="button" class="ls-cloud-btn" data-explore-home>Input view</button>
+            </div>
+            <span class="ls-cloud-hint">drag to orbit &middot; scroll to zoom &middot; right-drag to pan</span>
+          </div>
+          <p class="caption">The decoded points (about a million on a large screen, 240,000 on a phone), seen first from
+            the input camera. <em>Unseen geometry</em> darkens the points seen by the input camera, for single-view
+            scenes.</p>
+        </div>
+      </div>
+
+      <h3 class="subhead" data-reveal>Meshes</h3>
+      <div class="explore" data-explore="meshes" data-reveal>
+        <div class="explore-side">
+          <figure class="explore-input"><img data-explore-input alt="" decoding="async"><figcaption>Input &middot; <span data-explore-views>1 view</span></figcaption></figure>
+          <div class="explore-pills" data-explore-pills></div>
+        </div>
+        <div class="explore-main">
+          <!-- Meshes in 3D, shaded like the normal-map renders (colours follow the viewing camera): the generative mesher's
+               output, decimated to ~700K triangles, then (single-view meshes) culled to the input camera's frustum with a
+               10-degree margin and to the clouds' far cut, by tools/convert_meshes.py (370K-520K triangles, 2-3 MB
+               each); they are in the input
+               camera's frame, so the viewer opens from the photo's viewpoint. js/v7-riso.js moves the scene list to the
+               left column. -->
+          <div class="mesh-view" data-ls-mesh="knight2" data-groups data-meshes="knight2,shrek,robot,totoro,room,shrine,garden_sv,ignatius_sv,joker,ratatouille,garden_mv,ignatius_mv,truck_mv,indoor_mv,city_mv,aerial_mv,woody_mv,wing_mv" data-label="Mesh generated by the generative mesher, in 3D: drag to orbit, scroll to zoom"></div>
+          <p class="caption">The generative mesher's output, colored by surface orientation. To keep this page light, the
+            meshes are <mark>simplified with QEM decimation</mark>, and single-view meshes are <mark>cut to the input camera's
+            field of view</mark> (with a margin). In practice, the mesher itself is not limited to the field of view.</p>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- =================== 05 · EXTRAPOLATING =================== -->
+    <section class="sheet sheet-extra" id="extrapolation">
+      <div class="folio" aria-hidden="true"><span>05</span></div>
+      <h2 class="display" data-reveal>Extrapolating beyond what the cameras see</h2>
+      <p class="lede" data-reveal>
+        LatentSurflo generates the whole scene, including what the input does not show. The renders below look at meshes
+        generated from a single image, from viewpoints far from the input camera.
+      </p>
+
+      <h3 class="subhead" data-reveal>Away from the input camera</h3>
+      <!-- the paper's extrapolation figure (media/paper/teaser/, ls-data TILE_FIGS.teaser) -->
+      <figure class="tiles-fig" data-reveal>
+        <div data-ls-tiles="teaser" data-start="abbey"></div>
+        <figcaption class="caption caption-wide">
+          Generated from a single image. Top row: the input, the decoded points and the mesh. Bottom row: the same mesh up
+          close, from behind (from above for Abbey Road), and from a bird's-eye view. The image shows none of these views.
+        </figcaption>
+      </figure>
+
+      <h3 class="subhead" data-reveal>All around the subject</h3>
+      <!-- the paper's turn-around figure (media/paper/turn/, TILE_FIGS.turn) -->
+      <figure class="turn-fig tiles-fig" data-reveal>
+        <div data-ls-tiles="turn"></div>
+        <figcaption class="caption caption-wide">
+          Meshes generated from a single image, seen from the input viewpoint, from three viewpoints around the subject,
+          and from above. The backs of the subjects are generated. Backgrounds are removed from these renders.
+        </figcaption>
+      </figure>
+
+      <h3 class="subhead" data-reveal>Each seed completes the scene differently</h3>
+      <!-- the paper's diversity figure (media/paper/diversity/, TILE_FIGS.diversity) -->
+      <figure class="div-fig tiles-fig" data-reveal>
+        <div data-ls-tiles="diversity"></div>
+        <!-- one caption per scene: js/ls-core.js shows the current scene's (data-caption-for) -->
+        <p class="caption caption-wide" data-caption-for="knight2">
+          Meshes generated from the input with three seeds, rendered from a viewpoint that shows what the image hides.
+          Switch the seed to compare them: visible parts barely change, hidden parts differ. The generated trees are
+          placed differently for each seed, seed 2 has fewer leaves, and the part of the house behind the knight gets
+          windows of different shapes.
+        </p>
+        <p class="caption caption-wide" data-caption-for="cat" hidden>
+          Meshes generated from the input with three seeds, rendered from a viewpoint that shows what the image hides.
+          Switch the seed to compare them: visible parts barely change, hidden parts differ. The seeds extend the street in
+          different ways, and seed 3 adds a large pipe on the left.
+        </p>
+      </figure>
+    </section>
+
+    <!-- =================== 06 · COMPARISON WITH THE STATE OF THE ART =================== -->
+    <section class="sheet sheet-results" id="comparisons">
+      <div class="folio" aria-hidden="true"><span>06</span></div>
+      <h2 class="display" data-reveal>Comparison with the state of the art</h2>
+      <p class="lede" data-reveal>
+        Choose a scene and two methods, then drag the divider to compare them.
+      </p>
+      <!-- One figure for both settings (data-ls-comparison="sv,mv", media/paper/compare/): a scene of the other setting
+           brings its baselines; js/ls-core.js shows the caption of the current setting (data-set). -->
+      <div class="cmp-block" data-reveal>
+        <div class="cmp" data-ls-comparison="sv,mv" data-layout="explore">
+          <p class="caption" data-set="sv">
+            From one image, against the scene-completion methods NOVA3R and VolFill, and Surflo. LatentSurflo has the best
+            mean rank on both groups of benchmarks. Surflo has high recall but low precision, because its points form a
+            thick cloud around the surface.
+          </p>
+          <p class="caption" data-set="mv" hidden>
+            From 16 views, against VGGT and VGGT-&Omega; pointmaps merged by depth fusion, and Surflo. Fused pointmaps are
+            about as thin as our surfaces but miss what the views miss. Surflo is complete but about three times thicker.
+            Only LatentSurflo's surfaces are both complete and thin.
+          </p>
+        </div>
+      </div>
+
+      <h3 class="subhead" data-reveal>Grog3D <span>concurrent work</span></h3>
+      <!-- the paper's Grog3D figure, as a slider (data-ls-comparison="grog3d", ls-data COMPARISONS.grog3d); a caption per scene -->
+      <div class="cmp-block" data-reveal>
+        <div class="cmp" data-ls-comparison="grog3d" data-layout="explore">
+          <p class="caption" data-scene="garden">
+            Garden: Grog3D from 4 views, LatentSurflo from the single view shown. Our mesh is cleaner and more detailed,
+            even from one view.
+          </p>
+          <p class="caption" data-scene="ignatius" hidden>
+            Ignatius: both methods from the same 16 views. Our mesh is more detailed and more complete.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================== 07 · EVALUATION =================== -->
+    <section class="sheet sheet-numbers" id="evaluation">
+      <div class="folio" aria-hidden="true"><span>07</span></div>
+      <h2 class="display" data-reveal>Evaluation</h2>
+      <p class="lede" data-reveal>
+        We evaluate on eight indoor and outdoor benchmarks at tight thresholds &tau; of 0.1% and 0.3% of the scene size.
+        Spread measures the thickness of the predicted surface. A noisy point cloud can reach high recall by scattering
+        points around the surface, but its precision and spread reveal the noise. Hover over a bar or a point to see its
+        value.
+      </p>
+
+      <!-- The paper's tables as bars (Table 2, Table 1) and its spider figures as one mosaic; js/ls-core.js draws them
+           from js/ls-data.js (MULTIVIEW, SINGLE, SPIDERS) -->
+      <div class="plates-2">
+        <figure class="plate-card" data-reveal data-ls-chart-scope>
+          <figcaption class="plate-head">
+            <span class="plate-title">From 2 to 16 views</span>
+            <span class="toggles" role="group" aria-label="Metric">
+              <button type="button" class="is-active" data-ls-chart-set="metric:f1_01">F-score 0.1% <span class="dir" title="Higher is better">&uarr;</span></button>
+              <button type="button" data-ls-chart-set="metric:f1_03">F-score 0.3% <span class="dir" title="Higher is better">&uarr;</span></button>
+              <button type="button" data-ls-chart-set="metric:spread">Spread <span class="dir" title="Lower is better">&darr;</span></button>
+              <button type="button" data-ls-chart-set="metric:normal_err">Normal error <span class="dir" title="Lower is better">&darr;</span></button>
+            </span>
+            <span class="toggles" role="group" aria-label="Number of views">
+              <button type="button" data-ls-chart-set="views:2">2 views</button>
+              <button type="button" data-ls-chart-set="views:4">4</button>
+              <button type="button" data-ls-chart-set="views:8">8</button>
+              <button type="button" class="is-active" data-ls-chart-set="views:16">16</button>
+            </span>
+          </figcaption>
+          <div class="ls-chart" data-ls-chart="mv" data-metric="f1_01" data-views="16"></div>
+          <p class="caption">
+            Means over six benchmarks (Table 2 of the paper); pointmap methods are merged by depth fusion. LatentSurflo has
+            the best F-score at every number of views and both thresholds, 1.2 to 1.5 times that of Surflo at &tau; = 0.1%.
+            Its median normal error is 20&deg; to 25&deg;, vs. 32&deg; to 40&deg; for the other methods.
+          </p>
+        </figure>
+        <figure class="plate-card" data-reveal style="--i:1" data-ls-chart-scope>
+          <figcaption class="plate-head">
+            <span class="plate-title">From one image</span>
+            <span class="toggles" role="group" aria-label="Metric">
+              <button type="button" class="is-active" data-ls-chart-set="metric:f1_01">F-score <span class="dir" title="Higher is better">&uarr;</span></button>
+              <button type="button" data-ls-chart-set="metric:p_01">Precision <span class="dir" title="Higher is better">&uarr;</span></button>
+              <button type="button" data-ls-chart-set="metric:r_01">Recall <span class="dir" title="Higher is better">&uarr;</span></button>
+              <button type="button" data-ls-chart-set="metric:spread">Spread <span class="dir" title="Lower is better">&darr;</span></button>
+            </span>
+            <span class="toggles" role="group" aria-label="Ground truth">
+              <button type="button" class="is-active" data-ls-chart-set="gt:measured">Measured</button>
+              <button type="button" data-ls-chart-set="gt:pseudo">Dense captures</button>
+            </span>
+          </figcaption>
+          <div class="ls-chart" data-ls-chart="single" data-gt="measured" data-metric="f1_01"></div>
+          <p class="caption">
+            Scene completion from one image at &tau; = 0.1% (Table 1 of the paper). Spread is in thousandths of the scene
+            size. The benchmarks are split by ground truth: measured or synthetic surfaces (DTU, ML-Hypersim, SCRREAM), or
+            meshes reconstructed from dense captures.
+          </p>
+        </figure>
+      </div>
+
+      <figure class="plate-card plate-mosaic" data-reveal>
+        <figcaption class="plate-head">
+          <span class="plate-title">Per benchmark</span>
+        </figcaption>
+        <div class="spider-mosaic" data-ls-spiders="sv:f1,mv:f1,mv:precision,mv:recall,sv:spread,mv:spread,mv:normal_err,legend"></div>
+        <p class="caption">
+          With 16 views, LatentSurflo has the best F-score and precision on all six benchmarks, and the best normal error on
+          the four with ground-truth normals. Surflo has the highest recall, but its precision and spread show a thick shell.
+          From one image, LatentSurflo has the thinnest surfaces on all eight benchmarks and the best F-score on seven.
+          F-score, precision and recall at &tau; = 0.1%.
+        </p>
+      </figure>
+    </section>
+
+    <!-- =================== 08 · CITATION =================== -->
+    <section class="sheet sheet-cite" id="cite">
+      <div class="folio" aria-hidden="true"><span>08</span></div>
+      <h2 class="display" data-reveal>Citation</h2>
+      <div class="bib" data-reveal>
+<pre id="bibtex">@article{guedon2026latentsurflo,
+    title={LatentSurflo: Generative Model of Consistent 3D Surface Flows},
+    author={Gu{\'e}don, Antoine and Dufour, Nicolas and Loiseau, Thibaut and Kanazawa, Angjoo},
+    journal={arXiv preprint},
+    year={2026}
+}</pre>
+        <button type="button" class="stamp stamp-solid bib-copy" data-ls-copy="#bibtex"><span class="ls-copy-label">Copy BibTeX</span></button>
+      </div>
+    </section>
+  </main>
+
+  <!-- =================== FOOTER =================== -->
+  <footer class="colophon">
+    <div class="colophon-inner">
+      <p class="colophon-title">LatentSurflo</p>
+      <p>All numbers on this page are from the paper.</p>
+      <p class="colophon-links">
+        <a href="https://anttwo.github.io/">Antoine Gu&eacute;don's homepage</a>
+        <a href="https://anttwo.github.io/surflo/">Surflo (previous work)</a>
+        <!-- TODO: arXiv id -->
+        <a href="https://arxiv.org/abs/XXXX.XXXXX">arXiv preprint &middot; 2026</a>
+      </p>
+    </div>
+  </footer>
+
+  <script type="module" src="./js/ls-core.js?v=20261218k"></script>
+  <script type="module" src="./js/v7-riso.js?v=20261218e"></script>
+</body>
+</html>

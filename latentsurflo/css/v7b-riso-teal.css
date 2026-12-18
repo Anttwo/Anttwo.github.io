@@ -1,0 +1,126 @@
+/* =========================================================
+   v7b-riso-teal.css — LatentSurflo, printed in the site's own inks.
+   The riso system of v7 (load css/v7-riso.css first), re-inked:
+   Teal (#5ee0d6, over a deep teal plate) and a paper-white, on
+   black stock (#0c0e0f). The inks add up (screen): overlaps go
+   pale mint, then white. Light mode: teal (#448D87, the site's light
+   accent) and charcoal on white paper, multiplied. Images keep their
+   own colours.
+   ========================================================= */
+
+:root, [data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0c0e0f;
+  --ink: #e0e0e0;              /* the site's text */
+  --ink-soft: #9aa3a2;
+  --blue: #5ee0d6;             /* ink 1: Teal, the site's accent (role of v7's Blue) */
+  --blue-deep: #1fa79c;
+  --pink: #eef2f1;             /* ink 2: White (role of v7's Pink) */
+  --pink-text: #f2f5f4;
+  --overlap: #effffc;          /* Teal + White, screened */
+  --on-overlap: #0c0e0f;
+  --on-pink: #0c0e0f;
+  --blend: screen;
+  --line: rgba(224, 224, 224, 0.36);
+  --mark: rgba(224, 224, 224, 0.32);
+  --rule: rgba(224, 224, 224, 0.16);
+  --pink-wash: rgba(238, 242, 241, 0.07);
+  --blue-wash: rgba(94, 224, 214, 0.1);
+  --track: rgba(224, 224, 224, 0.07);
+  --dots: rgba(94, 224, 214, 0.18);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.86  0 0 0 0 0.94  0 0 0 0 0.93  0.6 0 0 0 -0.33'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* hero point cloud: one teal ink, shaded by the normal; teal in flight too */
+  --cloud-a: #0b2b28,#7ff0e6;
+  --cloud-a-tint: #5ee0d6;
+  --cloud-glow: #c8fff5,#5ee0d6;
+  --cloud-glow-size: 3.6;
+  --cloud-glow-alpha: 0.16;
+  /* colour by position in the site's teal: mint-white near, teal on the knight, deep blue-teal far,
+     bluer to the left, greener to the right, lighter higher up. R, G, B: (x, y, depth, constant). */
+  --cloud-xyz: 0.03,0.05,-0.16,0.61,  0.02,0.04,-0.2,1.12,  -0.05,0.05,-0.11,0.97;
+  --cloud-xyz-pastel: 0.05;
+  --cloud-saturation: 1.35;
+  --ls-scan: var(--pink);         /* white in dark mode, charcoal in light mode */
+
+  --ls-bg: var(--paper);
+  --ls-fg: var(--ink);
+  --ls-muted: #8e9897;
+  --ls-grid: rgba(224, 224, 224, 0.09);
+  --ls-ours: var(--blue);
+  --ls-surflo: #e6ecea;
+  --ls-base1: #8a9594;
+  --ls-base2: #687271;
+  --ls-base3: #4c5554;
+  /* spider baselines: orange, green, blue (16 views); rust, orchid (one image) */
+  --ls-m-vggt: #ffa659; --ls-m-omega: #5c9932; --ls-m-da3: #4087de; --ls-m-nova3r: #cd632d; --ls-m-volfill: #c885e5;
+  --ls-ref: #687271;
+  --ls-a: var(--blue);
+  --ls-b: var(--pink);
+  --ls-tip-bg: #141819;
+}
+
+/* Light mode: white paper, the site's light teal (#448D87) as ink 1, charcoal as ink 2, multiplied. */
+[data-theme="light"] {
+  color-scheme: light;
+  --paper: #f7f9f8;
+  --ink: #0f1514;              /* the site's light text, softened */
+  --ink-soft: #55605f;
+  --blue: #448d87;             /* ink 1: the site's light accent */
+  --blue-deep: #2e6f6a;
+  --pink: #1d2726;             /* ink 2: charcoal (white would not print on white) */
+  --pink-text: #1d2726;
+  --overlap: #1c3b38;          /* Teal x Charcoal, multiplied */
+  --on-overlap: #f7f9f8;
+  --on-pink: #f7f9f8;
+  --blend: multiply;
+  --line: #0f1514;
+  --mark: #0f1514;
+  --rule: rgba(15, 21, 20, 0.2);
+  --pink-wash: rgba(29, 39, 38, 0.08);
+  --blue-wash: rgba(68, 141, 135, 0.12);
+  --track: rgba(15, 21, 20, 0.07);
+  --dots: rgba(68, 141, 135, 0.26);
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.06  0 0 0 0 0.09  0 0 0 0 0.09  0.6 0 0 0 -0.34'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* hero point cloud: the same colours as in dark mode (--cloud-a is for ?mono only) */
+  --cloud-a: #2f6a65,#bfe5e0;
+  --cloud-glow: none;
+
+  --ls-bg: var(--paper);
+  --ls-fg: var(--ink);
+  --ls-muted: #5c6766;
+  --ls-grid: rgba(15, 21, 20, 0.1);
+  --ls-ours: var(--blue);
+  --ls-surflo: #2a3332;
+  --ls-base1: #6d7877;
+  --ls-base2: #97a09f;
+  --ls-base3: #bcc3c2;
+  --ls-m-vggt: #bb6802; --ls-m-omega: #2d5a04; --ls-m-da3: #0b4c92; --ls-m-nova3r: #803200; --ls-m-volfill: #8949a3;
+  --ls-ref: #97a09f;
+  --ls-a: var(--blue);
+  --ls-b: var(--pink);
+  --ls-tip-bg: var(--paper);
+}
+[data-theme="light"] .amb-canvas { --ls-fg: #55605f; }
+
+/* ---------- hero: a teal title overprints the plates; the white pass is the lighter one ---------- */
+.hero-title { color: var(--blue); }
+.hero-title .hero-title-sub { color: var(--pink-text); }
+
+/* ---------- accents that read better in teal than in white ---------- */
+.statement mark { background: var(--blue); }
+.caption mark { background: var(--blue); color: var(--paper); }
+.abstract-text p:first-child::first-letter { color: var(--blue); }
+.folio span, .kicker, .plate-title b, .topbar-nav a span, .lsg-pill-views { color: var(--blue); }
+/* the selected scene: its view count in the button's own ink (white-on-white / charcoal-on-charcoal otherwise) */
+.lsg-pill.is-active .lsg-pill-views { color: inherit; opacity: 0.7; }
+
+/* ---------- toy: seen parts in grey, so the white surface (B) stays distinct ---------- */
+.amb-canvas { --ls-fg: #87918f; }
+
+/* ---------- charts: Surflo in white, dashed (identity never rests on colour alone) ---------- */
+.ls-chart .r-surflo .ls-line,
+.ls-chart.ls-chart-pre .r-surflo .ls-line.is-draw,
+.ls-chart.ls-chart-in .r-surflo .ls-line.is-draw { stroke-dasharray: 7 4; }
+.ls-bar-row.r-surflo .ls-bar { fill: var(--ls-surflo); opacity: 0.85; }

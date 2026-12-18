@@ -2,3 +2,31 @@ slides_nicolas
 assets/mesh_minimal_decimated02.ply
 # surflo
 CLAUDE.md
+
+# LatentSurflo page (Dec 18): the pink version of the page and the old chooser's previews, kept locally
+latentsurflo/riso-pink.html
+latentsurflo/_mockups/
+# LatentSurflo: 3D files the page no longer uses (removed from the viewers, or replaced by the clean meshes), kept locally
+latentsurflo/media/paper/clouds/abbey.bin
+latentsurflo/media/paper/clouds/abbey_full.bin.gz
+latentsurflo/media/paper/clouds/cat.bin
+latentsurflo/media/paper/clouds/cat_full.bin.gz
+latentsurflo/media/paper/clouds/daft.bin
+latentsurflo/media/paper/clouds/daft_full.bin.gz
+latentsurflo/media/paper/clouds/forrest.bin
+latentsurflo/media/paper/clouds/forrest_full.bin.gz
+latentsurflo/media/paper/clouds/knight1.bin
+latentsurflo/media/paper/clouds/knight1_full.bin.gz
+latentsurflo/media/paper/clouds/rf_mv.bin
+latentsurflo/media/paper/clouds/rf_mv_full.bin.gz
+latentsurflo/media/paper/hero/knight2_hero.mesh.gz
+latentsurflo/media/paper/meshes/abbey.mesh.gz
+latentsurflo/media/paper/meshes/cat.mesh.gz
+latentsurflo/media/paper/meshes/daft.mesh.gz
+latentsurflo/media/paper/meshes/forrest.mesh.gz
+latentsurflo/media/paper/meshes/hobbit.mesh.gz
+latentsurflo/media/paper/meshes/knight1.mesh.gz
+latentsurflo/media/paper/meshes/knight2.mesh.gz
+latentsurflo/media/paper/meshes/rf_mv.mesh.gz
+latentsurflo/media/paper/meshes/shrek.mesh.gz
+latentsurflo/media/paper/meshes/wing_sv.mesh.gz
